@@ -15,8 +15,9 @@ export function NotificationProvider({ children }) {
     () => localStorage.getItem("mygarage_sound_muted") === "true"
   );
 
-  // Map of bookingId -> { status, assignedMechanicId }
   const snapshotRef = useRef(null);
+  const userId = user?.id || user?._id || null;
+  const userRole = user?.role || null;
 
   useEffect(() => {
     const onFirstInteraction = () => unlockAudio();
@@ -29,7 +30,7 @@ export function NotificationProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated || !user?.role) {
+    if (!isAuthenticated || !userRole || !userId) {
       snapshotRef.current = null;
       setNotifications([]);
       return;
@@ -37,24 +38,10 @@ export function NotificationProvider({ children }) {
 
     let cancelled = false;
 
-    const pushAlert = (title, description, bookingId) => {
-      const item = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title,
-        description,
-        bookingId,
-        createdAt: new Date().toISOString(),
-        read: false,
-      };
-      setNotifications((prev) => [item, ...prev].slice(0, 25));
-      playOrderChime();
-      toast.info(title, { description });
-    };
-
     const pollBookings = async () => {
       try {
         const res =
-          user.role === "mechanic"
+          userRole === "mechanic"
             ? await getMyAssignedBookings()
             : await getBookings();
         if (cancelled) return;
@@ -77,71 +64,97 @@ export function NotificationProvider({ children }) {
           return;
         }
 
-        // Compare against previous snapshot
+        const newAlerts = [];
+
         list.forEach((b) => {
           const prev = prevMap[b._id];
           const vehicleLabel = b.vehicle
             ? `${b.vehicle.make} ${b.vehicle.model}`
             : "Vehicle";
 
+          // 1. Newly created / newly assigned booking
           if (!prev) {
-            if (user.role === "admin" || user.role === "receptionist") {
-              pushAlert(
-                "New booking request",
-                `${b.customer?.name || "Customer"} requested ${b.serviceType} (${vehicleLabel})`,
-                b._id
-              );
-            } else if (user.role === "mechanic") {
-              pushAlert(
-                "New job assigned",
-                `${b.serviceType} for ${vehicleLabel}`,
-                b._id
-              );
+            if (userRole === "admin" || userRole === "receptionist") {
+              newAlerts.push({
+                title: "New booking request",
+                description: `${b.customer?.name || "Customer"} requested ${b.serviceType} (${vehicleLabel})`,
+                bookingId: b._id,
+              });
+            } else if (userRole === "mechanic") {
+              newAlerts.push({
+                title: "New job assigned",
+                description: `${b.serviceType} for ${vehicleLabel}`,
+                bookingId: b._id,
+              });
             }
             return;
           }
 
           const currentMechId = nextMap[b._id].assignedMechanicId;
-          if (prev.assignedMechanicId !== currentMechId && currentMechId) {
-            if (user.role === "customer") {
-              pushAlert(
-                "Mechanic assigned",
-                `A mechanic was assigned to your ${b.serviceType} booking`,
-                b._id
-              );
-            } else if (
-              user.role === "mechanic" &&
-              currentMechId === (user.id || user._id)
-            ) {
-              pushAlert(
-                "New job assigned",
-                `${b.serviceType} for ${vehicleLabel}`,
-                b._id
-              );
-            }
-          }
+          const mechChanged =
+            prev.assignedMechanicId !== currentMechId && Boolean(currentMechId);
+          const statusChanged = prev.status !== b.status;
 
-          if (prev.status !== b.status) {
-            if (user.role === "customer") {
-              pushAlert(
-                `Booking ${b.status}`,
-                `Your ${b.serviceType} (${vehicleLabel}) is now ${b.status}`,
-                b._id
-              );
-            } else if (
-              (user.role === "admin" || user.role === "receptionist") &&
+          // Combine changes on the same booking into a single clean alert
+          if (userRole === "customer") {
+            if (statusChanged) {
+              newAlerts.push({
+                title: `Booking ${b.status}`,
+                description: `Your ${b.serviceType} (${vehicleLabel}) is now ${b.status}`,
+                bookingId: b._id,
+              });
+            } else if (mechChanged) {
+              newAlerts.push({
+                title: "Mechanic assigned",
+                description: `A mechanic was assigned to your ${b.serviceType} booking`,
+                bookingId: b._id,
+              });
+            }
+          } else if (userRole === "mechanic") {
+            if (mechChanged && currentMechId === userId) {
+              newAlerts.push({
+                title: "New job assigned",
+                description: `${b.serviceType} for ${vehicleLabel}`,
+                bookingId: b._id,
+              });
+            }
+          } else if (userRole === "admin" || userRole === "receptionist") {
+            if (
+              statusChanged &&
               ["in-progress", "completed", "cancelled"].includes(b.status)
             ) {
-              pushAlert(
-                `Booking ${b.status}`,
-                `${b.serviceType} (${vehicleLabel}) is now ${b.status}`,
-                b._id
-              );
+              newAlerts.push({
+                title: `Booking ${b.status}`,
+                description: `${b.serviceType} (${vehicleLabel}) is now ${b.status}`,
+                bookingId: b._id,
+              });
             }
           }
         });
 
         snapshotRef.current = nextMap;
+
+        if (newAlerts.length > 0) {
+          // Play chime at most once per poll cycle
+          playOrderChime();
+
+          const stamped = newAlerts.map((a) => ({
+            ...a,
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            createdAt: new Date().toISOString(),
+            read: false,
+          }));
+          setNotifications((prev) => [...stamped, ...prev].slice(0, 25));
+
+          // Show only the most recent alert toast if multiple arrived together
+          const latest = newAlerts[0];
+          toast.info(latest.title, {
+            description:
+              newAlerts.length > 1
+                ? `${latest.description} (+${newAlerts.length - 1} more)`
+                : latest.description,
+          });
+        }
       } catch {
         // Silent retry on next poll
       }
@@ -154,7 +167,7 @@ export function NotificationProvider({ children }) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [isAuthenticated, user?.role, user?.id, user?._id]);
+  }, [isAuthenticated, userRole, userId]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
