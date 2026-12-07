@@ -153,6 +153,37 @@ export function BookingDetailPage() {
               </CardContent>
             </Card>
           </div>
+
+          {Array.isArray(booking.customerNotifications) &&
+            booking.customerNotifications.length > 0 && (
+              <Card>
+                <CardHeader className="border-b border-[#F1F2F4] dark:border-[#2E2E32]">
+                  <CardTitle>Workshop Messages</CardTitle>
+                </CardHeader>
+                <CardContent className="divide-y divide-[#F1F2F4] p-5 dark:divide-[#2E2E32]">
+                  {[...booking.customerNotifications]
+                    .reverse()
+                    .map((n, idx) => (
+                      <div
+                        key={n._id || idx}
+                        className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-[#1A1A1A] dark:text-white">
+                            {n.message}
+                          </p>
+                          <p className="text-xs text-[#616161] dark:text-[#A1A1AA] capitalize">
+                            Sent by {n.sentByRole}
+                          </p>
+                        </div>
+                        <span className="text-xs text-[#616161] dark:text-[#A1A1AA] tabular-nums">
+                          {formatDateTime(n.sentAt)}
+                        </span>
+                      </div>
+                    ))}
+                </CardContent>
+              </Card>
+            )}
         </div>
       )}
 

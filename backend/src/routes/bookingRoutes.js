@@ -10,7 +10,8 @@ import {
   getMyAssignedBookings,
   assignMechanic,
   updateBookingStatus,
-  cancelMyBooking
+  cancelMyBooking,
+  notifyCustomer
 } from "../controllers/bookingController.js";
 
 const router = express.Router();
@@ -46,6 +47,14 @@ router.patch(
   protect,
   allowRoles("admin", "receptionist", "mechanic"),
   updateBookingStatus
+);
+
+// Admin, receptionist, mechanic: send custom notification message to customer
+router.post(
+  "/:id/notify",
+  protect,
+  allowRoles("admin", "receptionist", "mechanic"),
+  notifyCustomer
 );
 
 // Customer: cancel their own booking

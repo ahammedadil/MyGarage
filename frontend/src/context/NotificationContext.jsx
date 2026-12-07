@@ -55,6 +55,9 @@ export function NotificationProvider({ children }) {
               typeof b.assignedMechanic === "object"
                 ? b.assignedMechanic?._id || null
                 : b.assignedMechanic || null,
+            notifCount: Array.isArray(b.customerNotifications)
+              ? b.customerNotifications.length
+              : 0,
           };
         });
 
@@ -94,10 +97,20 @@ export function NotificationProvider({ children }) {
           const mechChanged =
             prev.assignedMechanicId !== currentMechId && Boolean(currentMechId);
           const statusChanged = prev.status !== b.status;
+          const currentNotifCount = nextMap[b._id].notifCount;
+          const hasNewCustomMessage = currentNotifCount > (prev.notifCount || 0);
 
           // Combine changes on the same booking into a single clean alert
           if (userRole === "customer") {
-            if (statusChanged) {
+            if (hasNewCustomMessage) {
+              const latestMsg =
+                b.customerNotifications[b.customerNotifications.length - 1];
+              newAlerts.push({
+                title: `Workshop Update (${b.serviceType})`,
+                description: latestMsg?.message || "New message from workshop",
+                bookingId: b._id,
+              });
+            } else if (statusChanged) {
               newAlerts.push({
                 title: `Booking ${b.status}`,
                 description: `Your ${b.serviceType} (${vehicleLabel}) is now ${b.status}`,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, Send } from "lucide-react";
 import { toast } from "sonner";
 import { getBookings, updateBookingStatus } from "@/api/bookingApi";
 import { getErrorMessage } from "@/api/axiosClient";
@@ -19,6 +19,7 @@ import {
 import { DataToolbar } from "@/components/shared/DataToolbar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
+import { NotifyCustomerModal } from "@/components/shared/NotifyCustomerModal";
 import { formatDate } from "@/lib/utils";
 
 const STATUS_OPTIONS = ["confirmed", "in-progress", "completed", "cancelled"];
@@ -28,6 +29,7 @@ export function ReceptionistBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [notifyBooking, setNotifyBooking] = useState(null);
 
   const loadBookings = async () => {
     try {
@@ -136,6 +138,15 @@ export function ReceptionistBookingsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setNotifyBooking(b)}
+                        title="Notify customer"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Notify
+                      </Button>
                       {b.status === "pending" && (
                         <Button
                           size="sm"
@@ -175,6 +186,13 @@ export function ReceptionistBookingsPage() {
           </Table>
         </Card>
       )}
+
+      <NotifyCustomerModal
+        booking={notifyBooking}
+        open={Boolean(notifyBooking)}
+        onClose={() => setNotifyBooking(null)}
+        onSent={loadBookings}
+      />
     </DashboardLayout>
   );
 }

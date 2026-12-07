@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Fuel,
+  MessageSquare,
   Plus,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/shared/StatCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 
 export function CustomerDashboard() {
   const { user } = useAuth();
@@ -58,6 +59,19 @@ export function CustomerDashboard() {
     ["pending", "confirmed", "in-progress"].includes(b.status)
   );
   const completedBookings = bookings.filter((b) => b.status === "completed");
+
+  const workshopMessages = bookings
+    .flatMap((b) =>
+      (b.customerNotifications || []).map((n) => ({
+        ...n,
+        bookingId: b._id,
+        serviceType: b.serviceType,
+        vehicleName: b.vehicle
+          ? `${b.vehicle.make} ${b.vehicle.model} (${b.vehicle.registrationNumber})`
+          : "Vehicle",
+      }))
+    )
+    .sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
 
   return (
     <DashboardLayout
@@ -102,6 +116,43 @@ export function CustomerDashboard() {
           to="/customer/bookings"
         />
       </div>
+
+      {/* Customer Notification Bar from Workshop Staff */}
+      {!loading && workshopMessages.length > 0 && (
+        <Card className="min-w-0 overflow-hidden border-[#A7F3D0] bg-[#ECFDF5]/60 dark:border-[#065F46] dark:bg-[#052E24]/50">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-[#A7F3D0]/70 p-4 sm:px-5 sm:py-3 dark:border-[#065F46]">
+            <CardTitle className="flex items-center gap-2 text-[#006E52] dark:text-[#36D399]">
+              <MessageSquare className="h-4 w-4" />
+              Workshop Notifications
+            </CardTitle>
+            <span className="text-xs font-medium text-[#006E52] dark:text-[#36D399] tabular-nums">
+              {workshopMessages.length}
+            </span>
+          </CardHeader>
+          <CardContent className="divide-y divide-[#A7F3D0]/50 p-4 sm:px-5 dark:divide-[#065F46]/60">
+            {workshopMessages.slice(0, 4).map((m, idx) => (
+              <Link
+                key={m._id || idx}
+                to={`/customer/bookings/${m.bookingId}`}
+                className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 transition-opacity hover:opacity-85 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-[#1A1A1A] dark:text-white">
+                    {m.message}
+                  </p>
+                  <p className="truncate text-xs text-[#4B5563] dark:text-[#A1A1AA]">
+                    {m.serviceType} • {m.vehicleName} •{" "}
+                    <span className="capitalize">From {m.sentByRole}</span>
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11px] font-medium text-[#006E52] dark:text-[#36D399] tabular-nums">
+                  {formatDateTime(m.sentAt)}
+                </span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
         {/* Upcoming / Recent Bookings */}

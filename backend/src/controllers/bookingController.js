@@ -360,3 +360,63 @@ export const cancelMyBooking = async (req, res) => {
     });
   }
 };
+
+export const notifyCustomer = async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID"
+      });
+    }
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Notification message is required"
+      });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found"
+      });
+    }
+
+    if (
+      req.user.role === "mechanic" &&
+      (!booking.assignedMechanic ||
+        booking.assignedMechanic.toString() !== req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only notify customers for bookings assigned to you"
+      });
+    }
+
+    booking.customerNotifications.push({
+      message: message.trim(),
+      sentBy: req.user.id,
+      sentByRole: req.user.role,
+      sentAt: new Date()
+    });
+
+    await booking.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Customer notified successfully",
+      booking
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};

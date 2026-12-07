@@ -38,3 +38,10 @@ export const cancelMyBooking = async (bookingId) => {
   const { data } = await axiosClient.patch(`/bookings/${bookingId}/cancel`);
   return data;
 };
+
+export const notifyCustomer = async (bookingId, message) => {
+  const { data } = await axiosClient.post(`/bookings/${bookingId}/notify`, {
+    message,
+  });
+  return data;
+};

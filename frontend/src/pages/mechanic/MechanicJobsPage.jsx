@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, ClipboardList, Eye, Play } from "lucide-react";
+import { CheckCircle2, ClipboardList, Eye, Play, Send } from "lucide-react";
 import { toast } from "sonner";
 import {
   getMyAssignedBookings,
@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { BookingTimeline } from "@/components/shared/BookingTimeline";
 import { BookingDetailModal } from "@/components/shared/BookingDetailModal";
+import { NotifyCustomerModal } from "@/components/shared/NotifyCustomerModal";
 import { formatDateTime } from "@/lib/utils";
 
 export function MechanicJobsPage() {
@@ -28,6 +29,7 @@ export function MechanicJobsPage() {
   );
   const [updatingId, setUpdatingId] = useState(null);
   const [detailJob, setDetailJob] = useState(null);
+  const [notifyJob, setNotifyJob] = useState(null);
 
   const loadJobs = async () => {
     try {
@@ -170,14 +172,24 @@ export function MechanicJobsPage() {
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F2F4] dark:border-[#2E2E32] pt-3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDetailJob(job)}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Job Details
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setDetailJob(job)}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Job Details
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setNotifyJob(job)}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Notify
+                      </Button>
+                    </div>
 
                     {canAct && (
                       <div className="flex items-center gap-2">
@@ -218,6 +230,18 @@ export function MechanicJobsPage() {
         footer={
           detailJob && (
             <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const target = detailJob;
+                  setDetailJob(null);
+                  setNotifyJob(target);
+                }}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Notify Customer
+              </Button>
               {!["completed", "cancelled"].includes(detailJob.status) &&
                 (detailJob.status !== "in-progress" ? (
                   <Button
@@ -249,6 +273,13 @@ export function MechanicJobsPage() {
             </>
           )
         }
+      />
+
+      <NotifyCustomerModal
+        booking={notifyJob}
+        open={Boolean(notifyJob)}
+        onClose={() => setNotifyJob(null)}
+        onSent={loadJobs}
       />
     </DashboardLayout>
   );

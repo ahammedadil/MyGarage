@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarCheck, Eye, UserPlus } from "lucide-react";
+import { CalendarCheck, Eye, Send, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import {
   assignMechanic,
@@ -28,6 +28,7 @@ import { DataToolbar } from "@/components/shared/DataToolbar";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { BookingDetailModal } from "@/components/shared/BookingDetailModal";
+import { NotifyCustomerModal } from "@/components/shared/NotifyCustomerModal";
 import { formatDate } from "@/lib/utils";
 
 const STATUS_OPTIONS = ["confirmed", "in-progress", "completed", "cancelled"];
@@ -45,6 +46,7 @@ export function AdminBookingsPage() {
   const [sortBy, setSortBy] = useState("newest");
 
   const [detailBooking, setDetailBooking] = useState(null);
+  const [notifyBooking, setNotifyBooking] = useState(null);
   const [assignModal, setAssignModal] = useState(null);
   const [selectedMechanicId, setSelectedMechanicId] = useState("");
   const [assigning, setAssigning] = useState(false);
@@ -229,6 +231,14 @@ export function AdminBookingsPage() {
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
                           <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setNotifyBooking(booking)}
+                            title="Notify customer"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
                             variant="outline"
                             size="sm"
                             disabled={isClosed}
@@ -311,6 +321,14 @@ export function AdminBookingsPage() {
                       <Button
                         variant="outline"
                         size="sm"
+                        onClick={() => setNotifyBooking(booking)}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Notify
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={isClosed}
                         onClick={() => openAssignModal(booking)}
                       >
@@ -333,6 +351,18 @@ export function AdminBookingsPage() {
         footer={
           detailBooking && (
             <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const target = detailBooking;
+                  setDetailBooking(null);
+                  setNotifyBooking(target);
+                }}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Notify Customer
+              </Button>
               {!["completed", "cancelled"].includes(detailBooking.status) && (
                 <Button
                   variant="outline"
@@ -355,6 +385,13 @@ export function AdminBookingsPage() {
             </>
           )
         }
+      />
+
+      <NotifyCustomerModal
+        booking={notifyBooking}
+        open={Boolean(notifyBooking)}
+        onClose={() => setNotifyBooking(null)}
+        onSent={loadData}
       />
 
       {/* Assign Mechanic Modal */}
