@@ -4,6 +4,13 @@ import Vehicle from "../models/Vehicle.js";
 import Booking from "../models/Booking.js";
 import ServiceItem from "../models/ServiceItem.js";
 import { ensureDefaultServicesSeeded } from "./serviceController.js";
+import {
+  runServiceAdvisor,
+  runMaintenanceRecommendations,
+  runServiceChat,
+  runAdminAssistant
+} from "../services/aiService.js";
+
 function getAiErrorResponse(error, fallback) {
   const msg = String(error?.message || "");
   if (error?.statusCode === 503 || error?.statusCode === 504) {
