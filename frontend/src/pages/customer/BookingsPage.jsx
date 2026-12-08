@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarCheck, Eye, Plus, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -8,6 +8,7 @@ import {
   getBookings,
 } from "@/api/bookingApi";
 import { getMyVehicles } from "@/api/vehicleApi";
+import { getServices } from "@/api/serviceApi";
 import { getErrorMessage } from "@/api/axiosClient";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
@@ -56,9 +57,12 @@ const TIME_SLOTS = [
 const PAGE_SIZE = 8;
 
 export function BookingsPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
   const [vehicles, setVehicles] = useState([]);
+  const [catalogServices, setCatalogServices] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
@@ -85,22 +89,50 @@ export function BookingsPage() {
 
   const loadData = async () => {
     try {
-      const [bRes, vRes] = await Promise.all([getBookings(), getMyVehicles()]);
+      const [bRes, vRes, sRes] = await Promise.all([
+        getBookings(),
+        getMyVehicles(),
+        getServices().catch(() => ({ services: [] })),
+      ]);
       setBookings(bRes.bookings || []);
       const vList = vRes.vehicles || [];
       setVehicles(vList);
+      const sList = sRes.services || [];
+      setCatalogServices(sList);
 
+      const aiDraft = location.state?.aiDraft;
       const paramVehicle = searchParams.get("vehicle");
       const paramService = searchParams.get("service");
-      if (vList.length > 0) {
+
+      if (aiDraft && vList.length > 0) {
+        const matchedVeh = vList.find((v) => v._id === aiDraft.vehicle);
+        const inCatalog =
+          sList.some((s) => s.name === aiDraft.serviceType) ||
+          SERVICE_TYPES.includes(aiDraft.serviceType);
+        setForm((prev) => ({
+          ...prev,
+          vehicle: matchedVeh?._id || vList[0]._id,
+          serviceType: inCatalog
+            ? aiDraft.serviceType
+            : "Other / Custom Service",
+          customService: inCatalog ? "" : aiDraft.serviceType || "",
+          problemDescription: aiDraft.suggestedBookingNotes || aiDraft.reportedProblem || "",
+        }));
+        setReviewStep(false);
+        setModalOpen(true);
+        navigate(location.pathname, { replace: true, state: null });
+      } else if (vList.length > 0) {
         const matchedVehicle = vList.find((v) => v._id === paramVehicle);
+        const validService =
+          sList.some((s) => s.name === paramService) ||
+          SERVICE_TYPES.includes(paramService);
         setForm((prev) => ({
           ...prev,
           vehicle: matchedVehicle?._id || prev.vehicle || vList[0]._id,
           serviceType:
-            paramService && SERVICE_TYPES.includes(paramService)
+            paramService && validService
               ? paramService
-              : prev.serviceType,
+              : prev.serviceType || sList[0]?.name || SERVICE_TYPES[0],
         }));
         if (paramVehicle || paramService) {
           setModalOpen(true);
@@ -468,11 +500,34 @@ export function BookingsPage() {
                   setForm({ ...form, serviceType: e.target.value })
                 }
               >
-                {SERVICE_TYPES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
+                {catalogServices.length > 0 ? (
+                  <>
+                    {Object.entries(
+                      catalogServices.reduce((acc, item) => {
+                        if (!acc[item.category]) acc[item.category] = [];
+                        acc[item.category].push(item);
+                        return acc;
+                      }, {})
+                    ).map(([cat, items]) => (
+                      <optgroup key={cat} label={cat}>
+                        {items.map((item) => (
+                          <option key={item._id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    <option value="Other / Custom Service">
+                      Other / Custom Service
+                    </option>
+                  </>
+                ) : (
+                  SERVICE_TYPES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))
+                )}
               </Select>
             </div>
 

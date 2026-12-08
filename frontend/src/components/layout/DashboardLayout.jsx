@@ -5,9 +5,11 @@ import {
   Car,
   ClipboardList,
   Home,
+  Layers,
   LogOut,
   Menu,
   Moon,
+  Sparkles,
   Sun,
   User,
   Users,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { ServiceChatWidget } from "@/components/shared/ServiceChatWidget";
 import { cn } from "@/lib/utils";
 
 const NAV_BY_ROLE = {
@@ -23,12 +26,15 @@ const NAV_BY_ROLE = {
     { to: "/customer", label: "Home", icon: Home, end: true },
     { to: "/customer/garage", label: "My Vehicles", icon: Car },
     { to: "/customer/bookings", label: "Bookings", icon: CalendarCheck },
+    { to: "/customer/advisor", label: "AI Advisor", icon: Sparkles },
     { to: "/customer/profile", label: "Profile", icon: User },
   ],
   admin: [
     { to: "/admin", label: "Home", icon: Home, end: true },
     { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+    { to: "/admin/services", label: "Services", icon: Layers },
     { to: "/admin/staff", label: "Staff", icon: Users },
+    { to: "/admin/assistant", label: "AI Assistant", icon: Sparkles },
     { to: "/admin/profile", label: "Profile", icon: User },
   ],
   receptionist: [
@@ -208,6 +214,7 @@ export function DashboardLayout({ title, subtitle, actions, children }) {
         <main className="flex-1 p-4 sm:p-6">
           <div className="mx-auto max-w-6xl space-y-6">{children}</div>
         </main>
+        <ServiceChatWidget />
       </div>
     </div>
   );

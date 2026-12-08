@@ -8,16 +8,19 @@ import {
   Fuel,
   MessageSquare,
   Plus,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getMyVehicles } from "@/api/vehicleApi";
 import { getBookings } from "@/api/bookingApi";
+import { getMaintenanceRecommendations } from "@/api/aiApi";
 import { getErrorMessage } from "@/api/axiosClient";
 import { useAuth } from "@/context/AuthContext";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/shared/StatCard";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -30,6 +33,11 @@ export function CustomerDashboard() {
   const [vehicles, setVehicles] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [mileage, setMileage] = useState("");
+  const [lastServiceDate, setLastServiceDate] = useState("");
+  const [maintLoading, setMaintLoading] = useState(false);
+  const [maintData, setMaintData] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +80,24 @@ export function CustomerDashboard() {
       }))
     )
     .sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
+
+  const handleLoadMaintenance = async (e) => {
+    e?.preventDefault();
+    setMaintLoading(true);
+    try {
+      const res = await getMaintenanceRecommendations({
+        mileage: mileage.trim(),
+        lastServiceDate,
+      });
+      setMaintData(res.recommendations);
+    } catch (err) {
+      toast.error(
+        getErrorMessage(err, "Failed to load maintenance recommendations")
+      );
+    } finally {
+      setMaintLoading(false);
+    }
+  };
 
   return (
     <DashboardLayout
@@ -301,6 +327,139 @@ export function CustomerDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* AI Maintenance Recommendations */}
+      {!loading && vehicles.length > 0 && (
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-col gap-3 border-b border-[#F1F2F4] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pb-3 dark:border-[#2E2E32]">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#008060]" />
+                AI Maintenance Recommendations
+              </CardTitle>
+              <p className="mt-0.5 text-xs text-[#616161] dark:text-[#A1A1AA]">
+                Personalized reminders based on your vehicle details and service
+                history
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={maintLoading}
+              onClick={handleLoadMaintenance}
+              className="shrink-0"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#008060]" />
+              {maintLoading
+                ? "Checking..."
+                : maintData
+                ? "Refresh Advice"
+                : "Get Reminders"}
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4 p-4 sm:p-5">
+            <form
+              onSubmit={handleLoadMaintenance}
+              className="grid gap-2.5 sm:grid-cols-3"
+            >
+              <Input
+                type="number"
+                min="0"
+                placeholder="Current mileage in km (optional)"
+                value={mileage}
+                onChange={(e) => setMileage(e.target.value)}
+                className="h-8 text-xs"
+              />
+              <Input
+                type="date"
+                value={lastServiceDate}
+                onChange={(e) => setLastServiceDate(e.target.value)}
+                className="h-8 text-xs"
+                title="Last service date (optional)"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={maintLoading}
+                className="h-8"
+              >
+                Update with Details
+              </Button>
+            </form>
+
+            {maintLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : maintData ? (
+              <div className="space-y-3">
+                <p className="text-xs text-[#4B5563] dark:text-[#D4D4D8]">
+                  {maintData.summary}
+                </p>
+                {maintData.missingInfo?.length > 0 && (
+                  <p className="text-[11px] text-[#616161] dark:text-[#A1A1AA]">
+                    For more accurate reminders, provide:{" "}
+                    <span className="font-medium text-[#1A1A1A] dark:text-white">
+                      {maintData.missingInfo.join(", ")}
+                    </span>
+                  </p>
+                )}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {maintData.recommendations?.map((rec, idx) => (
+                    <div
+                      key={idx}
+                      className="flex flex-col justify-between gap-2 rounded-lg border border-[#E1E3E5] bg-[#FAFAFA] p-3.5 dark:border-[#2E2E32] dark:bg-[#141417]"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-semibold uppercase text-[#008060]">
+                            {rec.category}
+                          </span>
+                          <Badge
+                            variant={
+                              rec.priority === "high"
+                                ? "danger"
+                                : rec.priority === "medium"
+                                ? "warning"
+                                : "default"
+                            }
+                          >
+                            {rec.priority}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-xs font-semibold text-[#1A1A1A] dark:text-white">
+                          {rec.serviceName}
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#616161] dark:text-[#A1A1AA]">
+                          {rec.reason}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-1 w-full"
+                        onClick={() =>
+                          navigate(
+                            `/customer/bookings?service=${encodeURIComponent(
+                              rec.serviceName
+                            )}`
+                          )
+                        }
+                      >
+                        Book Service
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#616161] dark:text-[#A1A1AA]">
+                Click <strong>Get Reminders</strong> above to generate
+                AI-powered maintenance recommendations for your registered
+                vehicles.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </DashboardLayout>
   );
 }
