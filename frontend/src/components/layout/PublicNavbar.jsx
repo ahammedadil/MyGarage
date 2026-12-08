@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, Moon, Sun, Wrench, X } from "lucide-react";
+import { CarFront, Menu, Moon, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth, getRoleHomePath } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -16,7 +16,7 @@ export function PublicNavbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1A1A1A] text-white dark:bg-[#008060]">
-            <Wrench className="h-4 w-4 text-[#36D399] dark:text-white" />
+            <CarFront className="h-4 w-4 text-[#36D399] dark:text-white" />
           </div>
           <span className="text-base font-semibold tracking-tight text-[#1A1A1A] dark:text-white">
             MyGarage

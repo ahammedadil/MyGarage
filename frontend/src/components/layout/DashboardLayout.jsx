@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   CalendarCheck,
   Car,
+  CarFront,
   ClipboardList,
   Home,
   Layers,
@@ -68,7 +69,7 @@ export function DashboardLayout({ title, subtitle, actions, children }) {
       <div className="flex h-14 items-center justify-between px-4">
         <div className="flex items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#008060] text-white">
-            <Wrench className="h-3.5 w-3.5" />
+            <CarFront className="h-4 w-4" />
           </div>
           <span className="text-sm font-semibold tracking-tight text-white">
             MyGarage

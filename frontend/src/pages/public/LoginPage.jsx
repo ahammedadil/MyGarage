@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Wrench } from "lucide-react";
+import { CarFront } from "lucide-react";
 import { useAuth, getRoleHomePath } from "@/context/AuthContext";
 import { getErrorMessage } from "@/api/axiosClient";
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,7 @@ export function LoginPage() {
           className="mb-6 flex items-center justify-center gap-2.5"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1A1A1A] text-white dark:bg-[#008060]">
-            <Wrench className="h-4 w-4 text-[#36D399] dark:text-white" />
+            <CarFront className="h-4.5 w-4.5 text-[#36D399] dark:text-white" />
           </div>
           <span className="text-lg font-semibold tracking-tight text-[#1A1A1A] dark:text-white">
             MyGarage

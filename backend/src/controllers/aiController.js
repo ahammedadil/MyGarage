@@ -4,12 +4,25 @@ import Vehicle from "../models/Vehicle.js";
 import Booking from "../models/Booking.js";
 import ServiceItem from "../models/ServiceItem.js";
 import { ensureDefaultServicesSeeded } from "./serviceController.js";
-import {
-  runServiceAdvisor,
-  runMaintenanceRecommendations,
-  runServiceChat,
-  runAdminAssistant
-} from "../services/aiService.js";
+function getAiErrorResponse(error, fallback) {
+  const msg = String(error?.message || "");
+  if (error?.statusCode === 503 || error?.statusCode === 504) {
+    return { status: error.statusCode, message: msg };
+  }
+  if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+    return {
+      status: 429,
+      message: "AI rate limit reached. Please wait a moment and try again."
+    };
+  }
+  if (msg.includes("API_KEY_INVALID") || msg.includes("401") || msg.includes("403")) {
+    return {
+      status: 503,
+      message: "AI service API key is invalid or missing permissions."
+    };
+  }
+  return { status: error?.statusCode || 500, message: fallback };
+}
 
 export const serviceAdvisor = async (req, res) => {
   try {
@@ -85,13 +98,13 @@ export const serviceAdvisor = async (req, res) => {
     });
   } catch (error) {
     console.error("AI Service Advisor error:", error.message);
-    const status = error.statusCode || 500;
-    res.status(status).json({
+    const errRes = getAiErrorResponse(
+      error,
+      "Unable to analyze vehicle problem right now. Please try again."
+    );
+    res.status(errRes.status).json({
       success: false,
-      message:
-        status === 503 || status === 504
-          ? error.message
-          : "Unable to analyze vehicle problem right now. Please try again."
+      message: errRes.message
     });
   }
 };
@@ -142,13 +155,13 @@ export const maintenanceRecommendations = async (req, res) => {
     });
   } catch (error) {
     console.error("Maintenance AI error:", error.message);
-    const status = error.statusCode || 500;
-    res.status(status).json({
+    const errRes = getAiErrorResponse(
+      error,
+      "Unable to generate maintenance recommendations right now."
+    );
+    res.status(errRes.status).json({
       success: false,
-      message:
-        status === 503 || status === 504
-          ? error.message
-          : "Unable to generate maintenance recommendations right now."
+      message: errRes.message
     });
   }
 };
@@ -192,13 +205,13 @@ export const serviceChat = async (req, res) => {
     });
   } catch (error) {
     console.error("AI Chat error:", error.message);
-    const status = error.statusCode || 500;
-    res.status(status).json({
+    const errRes = getAiErrorResponse(
+      error,
+      "Unable to answer right now. Please try again."
+    );
+    res.status(errRes.status).json({
       success: false,
-      message:
-        status === 503 || status === 504
-          ? error.message
-          : "Unable to answer right now. Please try again."
+      message: errRes.message
     });
   }
 };
@@ -312,13 +325,13 @@ export const adminAssistant = async (req, res) => {
     });
   } catch (error) {
     console.error("Admin AI error:", error.message);
-    const status = error.statusCode || 500;
-    res.status(status).json({
+    const errRes = getAiErrorResponse(
+      error,
+      "Unable to query workshop assistant right now."
+    );
+    res.status(errRes.status).json({
       success: false,
-      message:
-        status === 503 || status === 504
-          ? error.message
-          : "Unable to query workshop assistant right now."
+      message: errRes.message
     });
   }
 };
