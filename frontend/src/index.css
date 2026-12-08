@@ -27,3 +27,12 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Prevent iOS Safari auto-zoom on form focus while keeping desktop typography unchanged */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
